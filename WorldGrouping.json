@@ -6,6 +6,7 @@
   "InternalName": "WorldGrouping",
   "AssemblyVersion": "1.0.0.0",
   "RepoUrl": "https://github.com/SuzukazeYuYa/WorldGrouping",
+  "IconUrl": "https://raw.githubusercontent.com/SuzukazeYuYa/WorldGrouping/main/docs/icon.png",
   "ApplicableVersion": "any",
   "Tags": [
     "utility",

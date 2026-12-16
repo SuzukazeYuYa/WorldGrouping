@@ -1,14 +1,10 @@
 # 世界分组（WorldGrouping）
 
+<img src="docs/icon.png" width="128" alt="世界分组图标">
+
 国服《最终幻想14》卫月（Dalamud）插件：恢复游戏原生「跨界传送」窗口的四大区分组。
 
 ![游戏原生跨界传送窗口显示大区分组与服务器列表](docs/native-grouping.png)
-
-本插件依据 [XivWorldGrouping](https://github.com/Souma-Sumire/XivWorldGrouping) 的 EXD 字段改写协议，在 Dalamud API 15 上重新分析与实现；实现代码与状态管理为本项目独立编写，未复用本地既有移植项目的源码。
-
-- 当前版本：`1.0.0.0`
-- 作者：MuAi、DSH
-- 仓库：<https://github.com/SuzukazeYuYa/WorldGrouping>
 
 ## 实现方式
 
