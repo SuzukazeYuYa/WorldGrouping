@@ -1,0 +1,11 @@
+bin/
+obj/
+tests/**/bin/
+tests/**/obj/
+dist/
+*.zip
+*.user
+*.log
+.vs/
+.idea/
+.dsh-tmp/

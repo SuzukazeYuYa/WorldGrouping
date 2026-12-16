@@ -1,0 +1,25 @@
+<Project Sdk="Dalamud.NET.Sdk/15.0.0">
+
+  <PropertyGroup>
+    <AssemblyName>WorldGrouping</AssemblyName>
+    <RootNamespace>WorldGrouping</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Version>1.0.0.0</Version>
+    <Author>MuAi, DSH</Author>
+    <Description>在游戏加载或读取 World 表时恢复 23 台服务器的 DataCenter / LogicalDataCenter 字段，让游戏自带的「跨界传送」窗口重新按莫古力、猫小胖、豆豆柴分组。</Description>
+    <Punchline>恢复国服跨界传送的四大区分组。</Punchline>
+    <!-- 本机国服卫月（API 15）运行时目录 -->
+    <DalamudLibPath>$(APPDATA)\XIVLauncherCN\addon\Hooks\dev\</DalamudLibPath>
+    <AssemblySearchPaths>$(DalamudLibPath);$(AssemblySearchPaths)</AssemblySearchPaths>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="WorldGrouping.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <!-- 核心逻辑的独立测试工程，不参与插件本体编译。 -->
+  <ItemGroup>
+    <Compile Remove="tests/**/*.cs" />
+  </ItemGroup>
+
+</Project>
