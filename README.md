@@ -57,14 +57,30 @@ dotnet build WorldGrouping.csproj -c Release -p:DalamudLibPath="<你的 Dalamud 
 
 清单文件必须与 `AssemblyName` 同名（`WorldGrouping.json`），否则 DalamudPackager 会报 `Plugin name is required in your manifest`。
 
+## 图标
+
+插件列表里的图标不走网络，直接读 dll 同目录的 `images\icon.png`：
+
+| 位置 | 说明 |
+| --- | --- |
+| `docs\icon.png` | 唯一源图，512×512 正方形（卫月按 `requireSquare` 校验，上限 512） |
+| `bin\Release\images\icon.png` | 构建时由 `docs\icon.png` 经 `Link="images\icon.png"` 拷出，**卫月实际读取的就是这个文件** |
+| 清单 `IconUrl` | 兜底：开发插件读不到本地 `images\icon.png` 时才回退到它；正式仓库/自定义源分发时也用它 |
+
+卫月 `PluginImageCache.DownloadPluginIconAsync` 的分支是「开发插件（`IsDev`）先找 `<dll 目录>\images\icon.png`，没有才下载 `IconUrl`」。所以本地调试换图只需替换这个文件，不需要联网，也不需要清单里出现本地路径。改了图之后重启游戏或重新加载开发插件，卫月不会自己刷新已缓存的纹理。
+
 ## 安装
 
 推荐作为开发插件加载：
 
-1. 把 `bin\Release` 下的 dll、json、deps.json 放到一个固定目录，例如：
+1. 把 `bin\Release` 下的 dll、json、deps.json 连同 `images\icon.png` 一起放到一个固定目录，例如：
 
    ```text
    F:\FF14\XIVLauncherTestPlugin\WorldGrouping\
+   ├─ WorldGrouping.dll
+   ├─ WorldGrouping.json
+   ├─ WorldGrouping.deps.json
+   └─ images\icon.png
    ```
 
 2. 游戏内执行 `/xlsettings`，进入「实验性功能」→「开发插件位置」，选择该目录里的 `WorldGrouping.dll`。

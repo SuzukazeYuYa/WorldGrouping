@@ -18,6 +18,12 @@
     <None Include="WorldGrouping.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
+  <!-- 卫月插件列表图标：开发插件（IsDev）下 Dalamud 固定读 <dll 目录>\images\icon.png，
+       读不到才回退清单里的 IconUrl。源图只有 docs\icon.png 一份（512×512 正方形）。 -->
+  <ItemGroup>
+    <None Include="docs\icon.png" Link="images\icon.png" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
   <!-- 核心逻辑的独立测试工程，不参与插件本体编译。 -->
   <ItemGroup>
     <Compile Remove="tests/**/*.cs" />
