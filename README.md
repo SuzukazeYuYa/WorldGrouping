@@ -40,8 +40,8 @@
 ## 构建
 
 ```powershell
-cd D:\Projects\Dalamud\WordGrouping
-dotnet build WordGrouping.csproj -c Release
+cd D:\Projects\Dalamud\WorldGrouping
+dotnet build WorldGrouping.csproj -c Release
 ```
 
 生成：
@@ -56,7 +56,7 @@ bin\Release\WorldGrouping\latest.zip     ← 打包好的发版 zip
 开发机上的 `DalamudLibPath` 指向 `%APPDATA%\XIVLauncherCN\addon\Hooks\dev\`。其他机器可在命令行覆盖：
 
 ```powershell
-dotnet build WordGrouping.csproj -c Release -p:DalamudLibPath="<你的 Dalamud dev 目录>\"
+dotnet build WorldGrouping.csproj -c Release -p:DalamudLibPath="<你的 Dalamud dev 目录>\"
 ```
 
 清单文件必须与 `AssemblyName` 同名（`WorldGrouping.json`），否则 DalamudPackager 会报 `Plugin name is required in your manifest`。
