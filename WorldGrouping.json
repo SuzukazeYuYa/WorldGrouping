@@ -1,5 +1,5 @@
 {
-  "Author": "MuAi, DSH",
+  "Author": "MuAi",
   "Name": "世界分组",
   "Punchline": "恢复国服「跨界传送」的四大区分组。",
   "Description": "在游戏加载或读取 World 表时，把 23 台服务器的 DataCenter / LogicalDataCenter 从合并后的 101 恢复为莫古力 102、猫小胖 103、豆豆柴 104，并同步 WorldHelper 运行时缓存，让游戏自带的「跨界传送」窗口重新按大区分组显示。只改写游戏内存，不改动任何游戏文件，关闭插件时自动还原。",

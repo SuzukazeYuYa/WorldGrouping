@@ -5,7 +5,7 @@
     <RootNamespace>WorldGrouping</RootNamespace>
     <ImplicitUsings>enable</ImplicitUsings>
     <Version>1.0.0.0</Version>
-    <Author>MuAi, DSH</Author>
+    <Author>MuAi</Author>
     <Description>在游戏加载或读取 World 表时恢复 23 台服务器的 DataCenter / LogicalDataCenter 字段，让游戏自带的「跨界传送」窗口重新按莫古力、猫小胖、豆豆柴分组。</Description>
     <Punchline>恢复国服跨界传送的四大区分组。</Punchline>
     <IconUrl>https://raw.githubusercontent.com/SuzukazeYuYa/WorldGrouping/main/docs/icon.png</IconUrl>
