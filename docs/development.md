@@ -121,8 +121,10 @@ Core/
   WorldLoadHooks.cs          使用 Dalamud API 挂钩两个 ResourceHandle 加载函数
   RuntimeWorldCache.cs       同步 WorldHelper 中的两个大区字段
   WorldGroupingController.cs 启停、周期复检、缓存同步与状态
+  DrConflictDetector.cs       检测 DailyRoutines 本体是否加载（冲突让位判断）
 UI/
   MainWindow.cs              状态/设置窗口
+  CharaSelectWorldGroupOverlay.cs  选人界面四大区分组覆盖层（AddonToolkit）
 Plugin.cs                    插件入口与命令
 Configuration.cs             配置模型
 Services.cs                  卫月服务注入
@@ -134,4 +136,7 @@ tests/CoreTests/             不依赖游戏的 EXDF 核心测试
 
 ## 来源与声明
 
-原 ACT 插件 XivWorldGrouping 的作者为 Souma。本项目是面向 Dalamud API 15 的独立重写版本，未声明额外许可证；使用前请自行确认游戏服务条款和插件分发要求。
+- 原 ACT 插件 XivWorldGrouping 的作者为 Souma。World.exd 行布局、字段偏移、校验列与 23 条改写规则参考自该项目；本插件是面向 Dalamud API 15 的独立重写版本。
+- 选人界面覆盖层的 Addon 生命周期挂载、界面交互与 AddonToolkit / OmenTools 用法，参考自 DailyRoutines（作者 AtmoOmen）的模块 `OptimizedCharaSelectWorldServer`。
+- 选人覆盖层运行于 AddonToolkit（AtmoOmen，MIT，源自 MidoriKami 的 KamiToolKit，MIT）、OmenTools 与 FFXIVClientStructs.Expansion（AtmoOmen）之上。
+- 本项目未声明额外许可证；使用前请自行确认游戏服务条款和插件分发要求。

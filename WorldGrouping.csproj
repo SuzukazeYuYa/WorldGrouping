@@ -4,10 +4,10 @@
     <AssemblyName>WorldGrouping</AssemblyName>
     <RootNamespace>WorldGrouping</RootNamespace>
     <ImplicitUsings>enable</ImplicitUsings>
-    <Version>1.0.0.0</Version>
+    <Version>1.1.0.0</Version>
     <Author>MuAi</Author>
-    <Description>在游戏加载或读取 World 表时恢复 23 台服务器的 DataCenter / LogicalDataCenter 字段，让游戏自带的「跨界传送」窗口重新按莫古力、猫小胖、豆豆柴分组。</Description>
-    <Punchline>恢复国服跨界传送的四大区分组。</Punchline>
+    <Description>在角色选择界面按四大区分组显示服务器并支持大区下拉切换；在跨界传送界面改写 World 表大区字段，恢复四大区分组；检测到 DailyRoutines 同类功能时自动收起选人覆盖层。</Description>
+    <Punchline>恢复国服选人与跨界传送的四大区分组。</Punchline>
     <IconUrl>https://raw.githubusercontent.com/SuzukazeYuYa/WorldGrouping/main/docs/icon.png</IconUrl>
     <!-- 本机国服卫月（API 15）运行时目录 -->
     <DalamudLibPath>$(APPDATA)\XIVLauncherCN\addon\Hooks\dev\</DalamudLibPath>
