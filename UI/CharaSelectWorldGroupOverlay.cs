@@ -29,7 +29,8 @@ internal unsafe sealed class CharaSelectWorldGroupOverlay
     private FlexLayoutNode? rootLayout;
     private FlexLayoutNode? contentHolder;
     private FlexLayoutNode? bottomBar;
-    private LobbySectionHeaderNode? pagerTitleNode;
+    private DropDownNode<uint>? pagerDropDown;
+    private NineGridNode? pagerDividerLine;
     private NodeBase? contentNode;
     private List<WorldItemData>? displayedWorlds;
     private readonly List<WorldListItemNode> worldRows = [];
@@ -166,13 +167,44 @@ internal unsafe sealed class CharaSelectWorldGroupOverlay
                 ItemSpacing = ROOT_ITEM_SPACING,
             };
 
-            // 分页头部沿用分组模式的节标题样式：方块标记 + 大区名 + 分割线（暂不放下拉控件）。
-            // 给固定宽度，否则节标题内的横线 NineGrid 宽度会塌成 0、分割线不显示。
-            pagerTitleNode = new LobbySectionHeaderNode
+            // 分页头部：大区下拉，点击展开切换大区。保留框架自带底框/标签/箭头，挂在普通 FlexLayout 上（与 QuickChatPanel 下拉同模式）。
+            // 注意：Lobby 下拉底框是 GoldFrame 切片，竖向边带偏大，压到 28px 高会坍塌成一条细线；Standard 底框竖向偏移为 0、可任意高度拉伸。
+            var initialDcId = orderedDataCenters[Math.Clamp(currentPage, 0, orderedDataCenters.Count - 1)].Key;
+            pagerDropDown = new DropDownNode<uint>
             {
-                Width = DEFAULT_SINGLE_COLUMN_WIDTH,
+                Style            = UIStyles.Standard,
+                Size             = new Vector2(DEFAULT_SINGLE_COLUMN_WIDTH, 28f),
+                MaxListOptions   = orderedDataCenters.Count,
+                Options          = orderedDataCenters.Select(kv => kv.Key).ToList(),
+                SelectedOption   = initialDcId,
+                GetLabelFunction = id => LuminaWrapper.GetDataCenterName(id),
+                OnOptionSelected = OnDataCenterSelected,
             };
-            rootLayout.AddNode(pagerTitleNode);
+            rootLayout.AddNode(pagerDropDown);
+
+            // 箭头在框架构造器里固定在 y=17，28px 行高下偏下，垂直居中。
+            pagerDropDown.CollapseArrowNode.Position =
+                new Vector2(pagerDropDown.CollapseArrowNode.Position.X, (28f - pagerDropDown.CollapseArrowNode.Size.Y) * 0.5f);
+
+            // 下拉标签字体、颜色与描边对齐分组节标题：MiedingerMed 14、白色字 + 蓝色描边。
+            // 注意：构造器已带 Ellipsis，不能再叠加 AutoAdjustNodeSize，两者会冲突导致标签按文字收缩成「...」。
+            pagerDropDown.LabelNode.FontType = FontType.MiedingerMed;
+            pagerDropDown.LabelNode.FontSize = 14;
+            pagerDropDown.LabelNode.TextColorID = 1;
+            pagerDropDown.LabelNode.TextOutlineColorID = 37;
+            pagerDropDown.LabelNode.AddTextFlags(TextFlags.Edge);
+
+            // 分页头部下方补一条与分组节标题同款的渐变横线（即节标题内部那条线）。
+            // 根布局 CrossAlign=Start 且 AutoSize=Both，横线 NineGrid 必须给固定宽度，否则宽度塌成 0 不绘制。
+            pagerDividerLine = new NineGridNode
+            {
+                NineGrid = PAGER_DIVIDER_SPEC,
+                Size     = new Vector2(DEFAULT_SINGLE_COLUMN_WIDTH, PAGER_DIVIDER_HEIGHT),
+            };
+            rootLayout.AddNode(pagerDividerLine, new LayoutItemOptions
+            {
+                Margin = LayoutEdges.FromTop(-6f),
+            });
 
             contentHolder = new FlexLayoutNode
             {
@@ -210,8 +242,11 @@ internal unsafe sealed class CharaSelectWorldGroupOverlay
                 new LayoutItemOptions { HorizontalAlign = LayoutAlignment.End });
         }
 
-        if (pagerTitleNode != null)
-            pagerTitleNode.IsVisible = pagingEnabled;
+        if (pagerDropDown != null)
+            pagerDropDown.IsVisible = pagingEnabled;
+
+        if (pagerDividerLine != null)
+            pagerDividerLine.IsVisible = pagingEnabled;
 
         // 分页模式下头部横线 → 第一行压到与分组列一致的 WORLD_ROW_SPACING；分组模式首项不施加顶部负边距。
         if (contentHolder != null)
@@ -274,11 +309,23 @@ internal unsafe sealed class CharaSelectWorldGroupOverlay
 
     private void UpdatePagerIndicator()
     {
-        if (pagerTitleNode == null || orderedDataCenters.Count == 0)
+        if (pagerDropDown == null || orderedDataCenters.Count == 0)
             return;
 
         var index = Math.Clamp(currentPage, 0, orderedDataCenters.Count - 1);
-        pagerTitleNode.Title = LuminaWrapper.GetDataCenterName(orderedDataCenters[index].Key);
+        var dataCenterId = orderedDataCenters[index].Key;
+        if (!Equals(pagerDropDown.SelectedOption, dataCenterId))
+            pagerDropDown.SelectedOption = dataCenterId;
+    }
+
+    private void OnDataCenterSelected(uint dataCenterId)
+    {
+        var index = orderedDataCenters.FindIndex(kv => kv.Key == dataCenterId);
+        if (index < 0 || currentPage == index)
+            return;
+
+        currentPage = index;
+        RefreshUI(true);
     }
 
     /// <summary>分页模式：当前页大区的服务器单列展示（标题已在翻页头中，不再重复节标题）。</summary>
@@ -505,7 +552,8 @@ internal unsafe sealed class CharaSelectWorldGroupOverlay
         rootLayout = null;
         contentHolder = null;
         bottomBar = null;
-        pagerTitleNode = null;
+        pagerDropDown = null;
+        pagerDividerLine = null;
         contentNode = null;
         displayedWorlds = null;
         worldRows.Clear();
@@ -811,6 +859,14 @@ internal unsafe sealed class CharaSelectWorldGroupOverlay
     private const float DEFAULT_SINGLE_COLUMN_WIDTH = 246f;
     private const float WORLD_ROW_HEIGHT = 34f;
     private const float WORLD_ROW_SPACING = 4f;
+    private const float PAGER_DIVIDER_HEIGHT = 16f;
+    private static readonly NineGridSpec PAGER_DIVIDER_SPEC = NineGridSpec.Single
+    (
+        "ui/uld/CharaSelect.tex",
+        new Vector2(388.0f, 88.0f),
+        new Vector2(16.0f, 16.0f),
+        new Vector4(0.0f, 0.0f, 10.0f, 1.0f)
+    );
     private const float MAX_LIST_HEIGHT = 460f;
     private const float SCROLLBAR_PADDING = 28f;
 
