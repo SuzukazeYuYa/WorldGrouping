@@ -26,6 +26,7 @@ internal unsafe sealed class CharaSelectWorldGroupOverlay
     private const string AddonName = "_CharaSelectWorldServer";
 
     private readonly Configuration config;
+    private readonly DrConflictDetector conflictDetector;
 
     private FlexLayoutNode? rootLayout;
     private FlexLayoutNode? contentHolder;
@@ -44,9 +45,10 @@ internal unsafe sealed class CharaSelectWorldGroupOverlay
     private bool pagingEnabled = true;
     private List<KeyValuePair<uint, IReadOnlyList<ushort>>> orderedDataCenters = [];
 
-    public CharaSelectWorldGroupOverlay(Configuration config)
+    public CharaSelectWorldGroupOverlay(Configuration config, DrConflictDetector conflictDetector)
     {
         this.config = config;
+        this.conflictDetector = conflictDetector;
 
         Services.AddonLifecycle.RegisterListener(AddonEvent.PostSetup, AddonName, OnAddon);
         Services.AddonLifecycle.RegisterListener(AddonEvent.PostShow, AddonName, OnAddon);
@@ -77,6 +79,28 @@ internal unsafe sealed class CharaSelectWorldGroupOverlay
     /// 否则原生文本节点访问空 UI 上下文会触发访问违例（0xC0000005），因此这里先排到下一次框架 tick。
     /// </summary>
     public void RefreshOverlay() => Services.Framework.RunOnTick(() => RefreshUI(true), delayTicks: 1);
+
+    /// <summary>运行时切换服务器选择覆盖层的启停：关闭时还原原生列表，开启时重建覆盖层。</summary>
+    public void SetServerSelect(bool enabled)
+    {
+        if (enabled)
+            RefreshOverlay();
+        else
+            RestoreNativeAddon();
+    }
+
+    /// <summary>是否处于 DR 同功能冲突而应自动停用我方覆盖层。</summary>
+    private bool ConflictActive =>
+        config.AutoDisableOnDrConflict && conflictDetector.GetState() == DrConflictState.Active;
+
+    /// <summary>DR 冲突状态变化后重新决定：冲突则还原原生列表，否则按开关重建覆盖层。</summary>
+    public void ReevaluateConflict()
+    {
+        if (ConflictActive)
+            RestoreNativeAddon();
+        else if (config.EnableServerSelect)
+            RefreshOverlay();
+    }
 
     private static AtkUnitBase* GetAddon() => Addons.CharaSelectWorldServer;
 
@@ -115,6 +139,13 @@ internal unsafe sealed class CharaSelectWorldGroupOverlay
     {
         if (!IsAddonReady())
             return;
+
+        // 开关关闭，或检测到 DR 同功能冲突时保持原生列表，不构建覆盖层。
+        if (!config.EnableServerSelect || ConflictActive)
+        {
+            RestoreNativeAddon();
+            return;
+        }
 
         var addon = GetAddon();
         var worldServer = (AddonCharaSelectWorldServer*)addon;

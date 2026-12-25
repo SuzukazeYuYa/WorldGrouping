@@ -1,10 +1,10 @@
 {
   "Author": "MuAi",
   "Name": "世界分组",
-  "Punchline": "恢复国服「跨界传送」的四大区分组。",
-  "Description": "在游戏加载或读取 World 表时，把 23 台服务器的 DataCenter / LogicalDataCenter 从合并后的 101 恢复为莫古力 102、猫小胖 103、豆豆柴 104，并同步 WorldHelper 运行时缓存，让游戏自带的「跨界传送」窗口重新按大区分组显示。只改写游戏内存，不改动任何游戏文件，关闭插件时自动还原。",
+  "Punchline": "对国服[选择服务器]以及[跨界传送]使用旧四个大区进行服务器分组。",
+  "Description": "在角色选择界面，替换了原版的服务器选择UI，恢复了原始四个大区的切换；在跨界传送时也使用原始四个大区进行分组；两个功能都是解决目前服务器过多不好找的问题。",
   "InternalName": "WorldGrouping",
-  "AssemblyVersion": "1.0.0.0",
+  "AssemblyVersion": "1.1.0.0",
   "RepoUrl": "https://github.com/SuzukazeYuYa/WorldGrouping",
   "IconUrl": "https://raw.githubusercontent.com/SuzukazeYuYa/WorldGrouping/main/docs/icon.png",
   "ApplicableVersion": "any",

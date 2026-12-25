@@ -19,6 +19,8 @@ public sealed class Plugin : IDalamudPlugin
     private readonly WorldGroupingController controller;
     private readonly MainWindow window;
     private readonly CharaSelectWorldGroupOverlay? overlay;
+    private readonly DrConflictDetector drDetector;
+    private bool? lastDrConflictActive;
     private long lastUpdateErrorLogAt;
 
     public Plugin(IDalamudPluginInterface pluginInterface)
@@ -30,10 +32,11 @@ public sealed class Plugin : IDalamudPlugin
         config.Initialize(pluginInterface);
 
         controller = new WorldGroupingController();
-        window = new MainWindow(controller, config);
+        drDetector = new DrConflictDetector(pluginInterface);
+        overlay = new CharaSelectWorldGroupOverlay(config, drDetector);
+        window = new MainWindow(controller, config, overlay, drDetector);
 
         _ = InitOverlayFrameworkAsync();
-        overlay = new CharaSelectWorldGroupOverlay(config);
 
         Services.Framework.Update += OnFrameworkUpdate;
         Services.Commands.AddHandler(CommandName, new CommandInfo(OnCommand)
@@ -111,6 +114,14 @@ public sealed class Plugin : IDalamudPlugin
         try
         {
             controller.Update();
+
+            var conflictActive = config.AutoDisableOnDrConflict
+                && drDetector.GetState() == DrConflictState.Active;
+            if (conflictActive != lastDrConflictActive)
+            {
+                lastDrConflictActive = conflictActive;
+                overlay?.ReevaluateConflict();
+            }
         }
         catch (Exception ex)
         {
