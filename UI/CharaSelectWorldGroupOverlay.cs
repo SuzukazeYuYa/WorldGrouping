@@ -1,4 +1,5 @@
 using System.Numerics;
+using System.Reflection;
 using System.Runtime.InteropServices;
 using AddonToolkit.BaseTypes;
 using AddonToolkit.Classes;
@@ -30,6 +31,7 @@ internal unsafe sealed class CharaSelectWorldGroupOverlay
     private FlexLayoutNode? contentHolder;
     private FlexLayoutNode? bottomBar;
     private DropDownNode<uint>? pagerDropDown;
+    private List<ButtonNode>? pagerPopupButtons;
     private NodeBase? contentNode;
     private List<WorldItemData>? displayedWorlds;
     private readonly List<WorldListItemNode> worldRows = [];
@@ -183,20 +185,34 @@ internal unsafe sealed class CharaSelectWorldGroupOverlay
                 pagerDropDown,
                 new LayoutItemOptions { Margin = LayoutEdges.FromTop(-PAGER_DROPDOWN_HEAD_LIFT) });
 
-            // 箭头在框架构造器里固定在 y=17，按下拉高度垂直居中。
-            pagerDropDown.CollapseArrowNode.Position =
-                new Vector2(pagerDropDown.CollapseArrowNode.Position.X, (PAGER_DROPDOWN_HEIGHT - pagerDropDown.CollapseArrowNode.Size.Y) * 0.5f);
+            // 箭头：清掉框架时间轴（它会按自身状态覆盖旋转），朝向由我们自管。
+            // 未展开朝右（0），展开朝下（π/2）；尺寸为框架默认 12 的 1.5 倍，垂直居中、右移 4px。
+            var arrow = pagerDropDown.CollapseArrowNode;
+            arrow.ClearTimeline();
+            arrow.Size = new Vector2(ARROW_SIZE, ARROW_SIZE);
+            arrow.Origin = new Vector2(ARROW_SIZE * 0.5f, ARROW_SIZE * 0.5f);
+            arrow.Position = new Vector2(ARROW_X, (PAGER_DROPDOWN_HEIGHT - ARROW_SIZE) * 0.5f);
+            arrow.Rotation = 0f;
+            pagerDropDown.OnCollapseToggled = isCollapsed =>
+                arrow.Rotation = isCollapsed ? 0f : MathF.PI / 2f;
 
-            // 下拉标签字体、颜色与描边对齐分组节标题：MiedingerMed 14、白色字 + 蓝色描边。
+            // 下拉标签字体、颜色与描边对齐分组节标题：MiedingerMed、白色字 + 蓝色描边。
             // 注意：构造器已带 Ellipsis，不能再叠加 AutoAdjustNodeSize，两者会冲突导致标签按文字收缩成「...」。
             pagerDropDown.LabelNode.FontType = FontType.MiedingerMed;
-            pagerDropDown.LabelNode.FontSize = 14;
+            pagerDropDown.LabelNode.FontSize = 16;
             pagerDropDown.LabelNode.TextColorID = 1;
             pagerDropDown.LabelNode.TextOutlineColorID = 37;
             pagerDropDown.LabelNode.AddTextFlags(TextFlags.Edge);
-            // 标签整体上移，贴近分组标题的纵向位置。
+            // 标签在胶囊内横向、纵向都居中；标签铺满整宽，避免左缩进把文字中心带偏。
+            pagerDropDown.LabelNode.AlignmentType = AlignmentType.Center;
+            // 框架给标签挂的时间轴每帧会把位置硬写回 (20, 0)，覆盖手动偏移；清掉后 Position 才生效（同箭头处理）。
+            pagerDropDown.LabelNode.ClearTimeline();
             pagerDropDown.LabelNode.Position =
-                new Vector2(pagerDropDown.LabelNode.Position.X, LABEL_VERTICAL_OFFSET);
+                new Vector2(0f, pagerDropDown.LabelNode.Position.Y);
+            pagerDropDown.LabelNode.Size =
+                new Vector2(DEFAULT_SINGLE_COLUMN_WIDTH, pagerDropDown.LabelNode.Size.Y);
+
+            StylePagerPopupOptions();
 
             contentHolder = new FlexLayoutNode
             {
@@ -320,6 +336,34 @@ internal unsafe sealed class CharaSelectWorldGroupOverlay
 
         currentPage = index;
         RefreshUI(true);
+    }
+
+    /// <summary>
+    /// 下拉弹层的选项按钮是 <see cref="DropDownNode{T}"/> 的私有节点，框架未开放公开引用；
+    /// 通过反射取到按钮列表，把选项行的描边色、字号与对齐对齐服务器名称（描边 37、横向居中）。
+    /// </summary>
+    private void StylePagerPopupOptions()
+    {
+        if (pagerDropDown is null)
+            return;
+
+        pagerPopupButtons ??= ReflectPopupButtons(pagerDropDown);
+
+        foreach (var button in pagerPopupButtons)
+        {
+            button.LabelNode.TextOutlineColorID = DEFAULT_EDGE_COLOR_ID;
+            button.LabelNode.FontSize = PAGER_OPTION_FONT_SIZE;
+            button.LabelNode.AlignmentType = AlignmentType.Center;
+        }
+    }
+
+    private static List<ButtonNode> ReflectPopupButtons(DropDownNode<uint> dropdown)
+    {
+        var field = typeof(DropDownNode<uint>).GetField(
+            "popupButtons",
+            BindingFlags.NonPublic | BindingFlags.Instance);
+
+        return field?.GetValue(dropdown) as List<ButtonNode> ?? [];
     }
 
     /// <summary>分页模式：当前页大区的服务器单列展示（标题已在翻页头中，不再重复节标题）。</summary>
@@ -852,11 +896,14 @@ internal unsafe sealed class CharaSelectWorldGroupOverlay
     private const float DEFAULT_SINGLE_COLUMN_WIDTH = 246f;
     private const float WORLD_ROW_HEIGHT = 34f;
     private const float WORLD_ROW_SPACING = 4f;
-    private const float PAGER_DROPDOWN_HEIGHT = 48f;
+    private const float PAGER_DROPDOWN_HEIGHT = 46f;
+    // 弹层选项行字号（抽为常量便于统一调整）。
+    private const uint PAGER_OPTION_FONT_SIZE = 15;
+    // 箭头尺寸（框架默认 12 的 1.5 倍）与横向起点（默认 6 右移 4）。
+    private const float ARROW_SIZE = 21f;
+    private const float ARROW_X = 13f;
     // 分页下拉胶囊整体上移量（半个文字高度），下方世界列表首行由 contentHolder 边距补偿对齐。
     private const float PAGER_DROPDOWN_HEAD_LIFT = 7f;
-    // 分页下拉标签相对框内基线的纵向偏移（负值上移）。
-    private const float LABEL_VERTICAL_OFFSET = -8f;
     // 分组节标题内部标题行高度（左侧标记节点 24px），用于把分页首行对齐到同一高度。
     private const float SECTION_HEADER_ROW_HEIGHT = 24f;
     // 分组节标题内部横线高度（与 LobbySectionHeaderNode 一致）。
