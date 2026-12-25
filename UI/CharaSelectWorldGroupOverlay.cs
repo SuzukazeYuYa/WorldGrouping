@@ -208,7 +208,7 @@ internal unsafe sealed class CharaSelectWorldGroupOverlay
             // 框架给标签挂的时间轴每帧会把位置硬写回 (20, 0)，覆盖手动偏移；清掉后 Position 才生效（同箭头处理）。
             pagerDropDown.LabelNode.ClearTimeline();
             pagerDropDown.LabelNode.Position =
-                new Vector2(0f, pagerDropDown.LabelNode.Position.Y);
+                new Vector2(0f, PAGER_LABEL_Y_OFFSET);
             pagerDropDown.LabelNode.Size =
                 new Vector2(DEFAULT_SINGLE_COLUMN_WIDTH, pagerDropDown.LabelNode.Size.Y);
 
@@ -352,8 +352,14 @@ internal unsafe sealed class CharaSelectWorldGroupOverlay
         foreach (var button in pagerPopupButtons)
         {
             button.LabelNode.TextOutlineColorID = DEFAULT_EDGE_COLOR_ID;
+            button.LabelNode.TextColorID = 1;
+            button.LabelNode.AddTextFlags(TextFlags.Edge);
             button.LabelNode.FontSize = PAGER_OPTION_FONT_SIZE;
             button.LabelNode.AlignmentType = AlignmentType.Center;
+            // 居中后按基准位置横向微调（负值左移）。
+            button.LabelNode.Position = new Vector2(
+                button.LabelNode.Position.X + PAGER_OPTION_LABEL_X_OFFSET,
+                button.LabelNode.Position.Y);
         }
     }
 
@@ -897,8 +903,12 @@ internal unsafe sealed class CharaSelectWorldGroupOverlay
     private const float WORLD_ROW_HEIGHT = 34f;
     private const float WORLD_ROW_SPACING = 4f;
     private const float PAGER_DROPDOWN_HEIGHT = 46f;
+    // 触发器标题在胶囊内的纵向下移量（实测文字略偏高，向下微调，正值下移）。
+    private const float PAGER_LABEL_Y_OFFSET = 2f;
     // 弹层选项行字号（抽为常量便于统一调整）。
     private const uint PAGER_OPTION_FONT_SIZE = 15;
+    // 弹层选项行文字居中后相对基准位置的横向微调（负值左移）。
+    private const float PAGER_OPTION_LABEL_X_OFFSET = -4f;
     // 箭头尺寸（框架默认 12 的 1.5 倍）与横向起点（默认 6 右移 4）。
     private const float ARROW_SIZE = 21f;
     private const float ARROW_X = 13f;
