@@ -30,7 +30,6 @@ internal unsafe sealed class CharaSelectWorldGroupOverlay
     private FlexLayoutNode? contentHolder;
     private FlexLayoutNode? bottomBar;
     private DropDownNode<uint>? pagerDropDown;
-    private NineGridNode? pagerDividerLine;
     private NodeBase? contentNode;
     private List<WorldItemData>? displayedWorlds;
     private readonly List<WorldListItemNode> worldRows = [];
@@ -193,22 +192,9 @@ internal unsafe sealed class CharaSelectWorldGroupOverlay
             pagerDropDown.LabelNode.TextColorID = 1;
             pagerDropDown.LabelNode.TextOutlineColorID = 37;
             pagerDropDown.LabelNode.AddTextFlags(TextFlags.Edge);
-
-            // 分页头部下方补一条与分组节标题同款的渐变横线（即节标题内部那条线）。
-            // 根布局 CrossAlign=Start 且 AutoSize=Both，横线 NineGrid 必须给固定宽度，否则宽度塌成 0 不绘制。
-            pagerDividerLine = new NineGridNode
-            {
-                NineGrid = PAGER_DIVIDER_SPEC,
-                Size     = new Vector2(DEFAULT_SINGLE_COLUMN_WIDTH, PAGER_DIVIDER_HEIGHT),
-            };
-            // 对齐分组基准：分组线顶 = 标题行高 + 内部重叠；分页线顶 = 下拉高 + 根间距 + 本边距。
-            // 用负边距补回「下拉比标题行高」与「根 ItemSpacing」两段额外间距，使两模式横线距顶部一致。
-            var pagerDividerTopMargin = SECTION_HEADER_ROW_HEIGHT + PAGER_DIVIDER_OVERLAP
-                                      - PAGER_DROPDOWN_HEIGHT - ROOT_ITEM_SPACING;
-            rootLayout.AddNode(pagerDividerLine, new LayoutItemOptions
-            {
-                Margin = LayoutEdges.FromTop(pagerDividerTopMargin),
-            });
+            // 标签整体上移，贴近分组标题的纵向位置。
+            pagerDropDown.LabelNode.Position =
+                new Vector2(pagerDropDown.LabelNode.Position.X, LABEL_VERTICAL_OFFSET);
 
             contentHolder = new FlexLayoutNode
             {
@@ -249,15 +235,17 @@ internal unsafe sealed class CharaSelectWorldGroupOverlay
         if (pagerDropDown != null)
             pagerDropDown.IsVisible = pagingEnabled;
 
-        if (pagerDividerLine != null)
-            pagerDividerLine.IsVisible = pagingEnabled;
-
-        // 分页模式下头部横线 → 第一行压到与分组列一致的 WORLD_ROW_SPACING；分组模式首项不施加顶部负边距。
+        // 两模式首行等高：分组首行 = 节标题高 + 行距；分页首行 = 下拉高 + 根间距 + 本顶边距。
+        // 用负边距把分页首行顶到与分组首行同一高度。
+        var contentHolderTopMargin = pagingEnabled
+            ? SECTION_HEADER_ROW_HEIGHT + SECTION_HEADER_LINE_OVERLAP + SECTION_HEADER_LINE_HEIGHT + WORLD_ROW_SPACING
+              - PAGER_DROPDOWN_HEIGHT - ROOT_ITEM_SPACING
+            : 0f;
         if (contentHolder != null)
         {
             rootLayout.UpdateItemOptions(contentHolder, o => o with
             {
-                Margin = LayoutEdges.FromTop(pagingEnabled ? WORLD_ROW_SPACING - ROOT_ITEM_SPACING : 0f),
+                Margin = LayoutEdges.FromTop(contentHolderTopMargin),
             });
         }
         UpdatePagerIndicator();
@@ -557,7 +545,6 @@ internal unsafe sealed class CharaSelectWorldGroupOverlay
         contentHolder = null;
         bottomBar = null;
         pagerDropDown = null;
-        pagerDividerLine = null;
         contentNode = null;
         displayedWorlds = null;
         worldRows.Clear();
@@ -864,18 +851,14 @@ internal unsafe sealed class CharaSelectWorldGroupOverlay
     private const float WORLD_ROW_HEIGHT = 34f;
     private const float WORLD_ROW_SPACING = 4f;
     private const float PAGER_DROPDOWN_HEIGHT = 28f;
-    // 分组节标题内部标题行高度（左侧标记节点 24px），用于把分页横线对齐到同一基准。
+    // 分页下拉标签相对框内基线的纵向偏移（负值上移）。
+    private const float LABEL_VERTICAL_OFFSET = -8f;
+    // 分组节标题内部标题行高度（左侧标记节点 24px），用于把分页首行对齐到同一高度。
     private const float SECTION_HEADER_ROW_HEIGHT = 24f;
-    private const float PAGER_DIVIDER_HEIGHT = 16f;
-    // 分组横线相对标题行底部的内部重叠量（与 LobbySectionHeaderNode 一致）。
-    private const float PAGER_DIVIDER_OVERLAP = -6f;
-    private static readonly NineGridSpec PAGER_DIVIDER_SPEC = NineGridSpec.Single
-    (
-        "ui/uld/CharaSelect.tex",
-        new Vector2(388.0f, 88.0f),
-        new Vector2(16.0f, 16.0f),
-        new Vector4(0.0f, 0.0f, 10.0f, 1.0f)
-    );
+    // 分组节标题内部横线高度（与 LobbySectionHeaderNode 一致）。
+    private const float SECTION_HEADER_LINE_HEIGHT = 16f;
+    // 分组节标题横线相对标题行底部的内部重叠量（与 LobbySectionHeaderNode 一致）。
+    private const float SECTION_HEADER_LINE_OVERLAP = -6f;
     private const float MAX_LIST_HEIGHT = 460f;
     private const float SCROLLBAR_PADDING = 28f;
 
