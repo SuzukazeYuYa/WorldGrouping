@@ -378,19 +378,25 @@ internal unsafe sealed class CharaSelectWorldGroupOverlay
         if (pagerDropDown is null)
             return;
 
-        pagerPopupButtons ??= ReflectPopupButtons(pagerDropDown);
+        // 每次构建都从当前下拉反射一份新按钮列表；旧下拉 Dispose 后其按钮会被回收，
+        // 复用旧缓存会访问已释放节点导致异常并中断列表重建。
+        pagerPopupButtons = ReflectPopupButtons(pagerDropDown);
 
         foreach (var button in pagerPopupButtons)
         {
-            button.LabelNode.TextOutlineColorID = DEFAULT_EDGE_COLOR_ID;
-            button.LabelNode.TextColorID = 1;
-            button.LabelNode.AddTextFlags(TextFlags.Edge);
-            button.LabelNode.FontSize = PAGER_OPTION_FONT_SIZE;
-            button.LabelNode.AlignmentType = AlignmentType.Center;
+            if (button is null || button.LabelNode is null)
+                continue;
+
+            var label = button.LabelNode;
+            label.TextOutlineColorID = DEFAULT_EDGE_COLOR_ID;
+            label.TextColorID = 1;
+            label.AddTextFlags(TextFlags.Edge);
+            label.FontSize = PAGER_OPTION_FONT_SIZE;
+            label.AlignmentType = AlignmentType.Center;
             // 居中后按基准位置横向微调（负值左移）。
-            button.LabelNode.Position = new Vector2(
-                button.LabelNode.Position.X + PAGER_OPTION_LABEL_X_OFFSET,
-                button.LabelNode.Position.Y);
+            label.Position = new Vector2(
+                label.Position.X + PAGER_OPTION_LABEL_X_OFFSET,
+                label.Position.Y);
         }
     }
 
@@ -628,6 +634,7 @@ internal unsafe sealed class CharaSelectWorldGroupOverlay
         contentHolder = null;
         bottomBar = null;
         pagerDropDown = null;
+        pagerPopupButtons = null;
         contentNode = null;
         displayedWorlds = null;
         worldRows.Clear();
