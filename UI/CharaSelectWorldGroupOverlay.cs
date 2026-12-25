@@ -24,19 +24,12 @@ internal unsafe sealed class CharaSelectWorldGroupOverlay
 {
     private const string AddonName = "_CharaSelectWorldServer";
 
-    private static readonly NineGridSpec HeaderLineSpec = NineGridSpec.Single(
-        "ui/uld/CharaSelect.tex",
-        new Vector2(388.0f, 88.0f),
-        new Vector2(16.0f, 16.0f),
-        new Vector4(0.0f, 0.0f, 10.0f, 1.0f));
-
     private readonly Configuration config;
 
     private FlexLayoutNode? rootLayout;
     private FlexLayoutNode? contentHolder;
     private FlexLayoutNode? bottomBar;
-    private FlexLayoutNode? pagerHeader;
-    private NineGridNode? pagerUnderline;
+    private LobbySectionHeaderNode? pagerTitleNode;
     private NodeBase? contentNode;
     private List<WorldItemData>? displayedWorlds;
     private readonly List<WorldListItemNode> worldRows = [];
@@ -78,8 +71,10 @@ internal unsafe sealed class CharaSelectWorldGroupOverlay
     /// <summary>
     /// 框架初始化完成后调用一次：若世界选择窗口已处于打开状态则直接重建覆盖层；
     /// 窗口未打开时内部会按未就绪返回，避免依赖热重载后不再重发的 PostSetup 事件。
+    /// 框架初始化的异步续体运行在 .NET 线程池线程上，原生 Addon 节点必须在框架（UI）线程构建，
+    /// 否则原生文本节点访问空 UI 上下文会触发访问违例（0xC0000005），因此这里先排到下一次框架 tick。
     /// </summary>
-    public void RefreshOverlay() => RefreshUI(true);
+    public void RefreshOverlay() => Services.Framework.RunOnTick(() => RefreshUI(true), delayTicks: 1);
 
     private static AtkUnitBase* GetAddon() => Addons.CharaSelectWorldServer;
 
@@ -171,55 +166,13 @@ internal unsafe sealed class CharaSelectWorldGroupOverlay
                 ItemSpacing = ROOT_ITEM_SPACING,
             };
 
-            var pager = new PaginationNode
+            // 分页头部沿用分组模式的节标题样式：方块标记 + 大区名 + 分割线（暂不放下拉控件）。
+            // 给固定宽度，否则节标题内的横线 NineGrid 宽度会塌成 0、分割线不显示。
+            pagerTitleNode = new LobbySectionHeaderNode
             {
-                IsDisplayIndicatorText = true,
+                Width = DEFAULT_SINGLE_COLUMN_WIDTH,
             };
-
-            var indicator = pager.IndicatorTextNode;
-            indicator.FontSize = PAGER_TITLE_FONT_SIZE;
-            indicator.TextColorID = PAGER_TITLE_COLOR_ID;
-            indicator.TextOutlineColorID = PAGER_TITLE_EDGE_COLOR_ID;
-            indicator.TextFlags = TextFlags.Edge | TextFlags.AutoAdjustNodeSize;
-            indicator.Height = PAGER_TITLE_FONT_SIZE;
-
-            pager.PreviousPageButtonNode.Size = PAGER_BUTTON_SIZE;
-            pager.NextPageButtonNode.Size = PAGER_BUTTON_SIZE;
-            pager.LayoutNode.Height = PAGER_BUTTON_SIZE.Y;
-            // 隐藏箭头时保留其占位槽位，避免标题文字随布局重排偏移。
-            pager.LayoutNode.UpdateItemOptions(pager.PreviousPageButtonNode, o => o with { KeepSpaceWhenHidden = true });
-            pager.LayoutNode.UpdateItemOptions(pager.NextPageButtonNode, o => o with { KeepSpaceWhenHidden = true });
-            pager.LayoutNode.RecalculateLayout();
-            TintPagerArrow(pager.PreviousPageButtonNode);
-            TintPagerArrow(pager.NextPageButtonNode);
-            pager.OnPreviousPage = () =>
-            {
-                if (currentPage <= 0)
-                    return;
-                currentPage--;
-                RefreshUI(true);
-            };
-            pager.OnNextPage = () =>
-            {
-                if (currentPage >= PagerTotalPages - 1)
-                    return;
-                currentPage++;
-                RefreshUI(true);
-            };
-            pagerHeader = new FlexLayoutNode
-            {
-                Orientation = LayoutOrientation.Vertical,
-                CrossAlign  = LayoutAlignment.Stretch,
-                AutoSize    = LayoutAutoSize.Height,
-            };
-            pagerHeader.AddNode(pager, new LayoutItemOptions { HorizontalAlign = LayoutAlignment.Center });
-            pagerUnderline = new NineGridNode
-            {
-                NineGrid = HeaderLineSpec,
-                Height   = 16.0f,
-            };
-            pagerHeader.AddNode(pagerUnderline, new LayoutItemOptions { Margin = new LayoutEdges(0.0f, PAGER_HEADER_LINE_GAP, 0.0f, 0.0f) });
-            rootLayout.AddNode(pagerHeader, new LayoutItemOptions { HorizontalAlign = LayoutAlignment.Stretch });
+            rootLayout.AddNode(pagerTitleNode);
 
             contentHolder = new FlexLayoutNode
             {
@@ -255,13 +208,19 @@ internal unsafe sealed class CharaSelectWorldGroupOverlay
             rootLayout.AddNode(
                 bottomBar,
                 new LayoutItemOptions { HorizontalAlign = LayoutAlignment.End });
-
-            PagerNode = pager;
         }
 
-        PagerTotalPages = totalPages;
-        if (pagerHeader != null)
-            pagerHeader.IsVisible = pagingEnabled;
+        if (pagerTitleNode != null)
+            pagerTitleNode.IsVisible = pagingEnabled;
+
+        // 分页模式下头部横线 → 第一行压到与分组列一致的 WORLD_ROW_SPACING；分组模式首项不施加顶部负边距。
+        if (contentHolder != null)
+        {
+            rootLayout.UpdateItemOptions(contentHolder, o => o with
+            {
+                Margin = LayoutEdges.FromTop(pagingEnabled ? WORLD_ROW_SPACING - ROOT_ITEM_SPACING : 0f),
+            });
+        }
         UpdatePagerIndicator();
 
         rootLayout.Position = new Vector2(0f, contentTopOffset);
@@ -313,62 +272,13 @@ internal unsafe sealed class CharaSelectWorldGroupOverlay
         ApplyWindowLayout(addon, targetWidth, targetHeight);
     }
 
-    private PaginationNode? PagerNode { get; set; }
-
-    private static readonly Vector4 PagerArrowBaseColor = new(
-        PAGER_ARROW_COLOR_R / 255f,
-        PAGER_ARROW_COLOR_G / 255f,
-        PAGER_ARROW_COLOR_B / 255f,
-        1.0f);
-
-    private static void TintPagerArrow(ButtonNode button)
-    {
-        // 箭头色 #5B879D：清除按钮前景 timeline 避免其 normal/hover 帧重置颜色；
-        // 该 ImageNode 实际生效的是 ResNode->Color 乘色，故 MultiplyColor 置白、AddColor 置零，Color 乘目标色。
-        var img = button.ImageNode;
-        img.ClearTimeline();
-        img.MultiplyColor = Vector3.One;
-        img.AddColor = Vector3.Zero;
-        img.Color = PagerArrowBaseColor;
-
-        // 悬停高亮：移入提亮为原色（白乘色），移出还原基础色；守卫标志避免重复触发。
-        var hovered = false;
-        button.AddEvent(AtkEventType.MouseOver, () =>
-        {
-            if (hovered) return;
-            hovered = true;
-            img.Color = Vector4.One;
-        });
-        button.AddEvent(AtkEventType.MouseOut, () =>
-        {
-            if (!hovered) return;
-            hovered = false;
-            img.Color = PagerArrowBaseColor;
-        });
-    }
-
-    /// <summary>兜底把箭头颜色还原为基础色，防止悬停态在个别事件丢失后卡住高亮。</summary>
-    private static void ResetPagerArrowColor(ButtonNode button) =>
-        button.ImageNode.Color = PagerArrowBaseColor;
-
-    private int PagerTotalPages { get; set; } = 1;
-
     private void UpdatePagerIndicator()
     {
-        if (PagerNode == null || !pagingEnabled || orderedDataCenters.Count == 0)
+        if (pagerTitleNode == null || orderedDataCenters.Count == 0)
             return;
 
         var index = Math.Clamp(currentPage, 0, orderedDataCenters.Count - 1);
-        PagerNode.IndicatorTextNode.String = LuminaWrapper.GetDataCenterName(orderedDataCenters[index].Key);
-
-        // 边界页隐藏对应箭头：首页不显示左翻页，末页不显示右翻页。
-        PagerNode.PreviousPageButtonNode.IsVisible = currentPage > 0;
-        PagerNode.NextPageButtonNode.IsVisible = currentPage < PagerTotalPages - 1;
-
-        // 兜底还原箭头基础色，避免悬停高亮在个别事件丢失后卡住。
-        ResetPagerArrowColor(PagerNode.PreviousPageButtonNode);
-        ResetPagerArrowColor(PagerNode.NextPageButtonNode);
-        PagerNode.LayoutNode.RecalculateLayout();
+        pagerTitleNode.Title = LuminaWrapper.GetDataCenterName(orderedDataCenters[index].Key);
     }
 
     /// <summary>分页模式：当前页大区的服务器单列展示（标题已在翻页头中，不再重复节标题）。</summary>
@@ -395,7 +305,7 @@ internal unsafe sealed class CharaSelectWorldGroupOverlay
             return emptyLayout;
         }
 
-        return CreateWorldListColumn(dcWorlds, selectedOriginalIndex, CN_COLUMN_WIDTH);
+        return CreateWorldListColumn(dcWorlds, selectedOriginalIndex, DEFAULT_SINGLE_COLUMN_WIDTH);
     }
 
     /// <summary>筛选模式：关闭分页，按大区多列展示所有有角色的服务器。</summary>
@@ -462,7 +372,7 @@ internal unsafe sealed class CharaSelectWorldGroupOverlay
         return columnsLayout;
     }
 
-    private FlexLayoutNode CreateDataCenterColumn(string title, List<WorldItemData> worlds, int selectedOriginalIndex, float columnWidth = CN_COLUMN_WIDTH)
+    private FlexLayoutNode CreateDataCenterColumn(string title, List<WorldItemData> worlds, int selectedOriginalIndex, float columnWidth = DEFAULT_SINGLE_COLUMN_WIDTH)
     {
         var column = new FlexLayoutNode
         {
@@ -484,7 +394,7 @@ internal unsafe sealed class CharaSelectWorldGroupOverlay
         return column;
     }
 
-    private FlexLayoutNode CreateWorldListColumn(List<WorldItemData> worlds, int selectedOriginalIndex, float columnWidth = CN_COLUMN_WIDTH)
+    private FlexLayoutNode CreateWorldListColumn(List<WorldItemData> worlds, int selectedOriginalIndex, float columnWidth = DEFAULT_SINGLE_COLUMN_WIDTH)
     {
         var column = new FlexLayoutNode
         {
@@ -595,11 +505,9 @@ internal unsafe sealed class CharaSelectWorldGroupOverlay
         rootLayout = null;
         contentHolder = null;
         bottomBar = null;
-        pagerHeader = null;
-        pagerUnderline = null;
+        pagerTitleNode = null;
         contentNode = null;
         displayedWorlds = null;
-        PagerNode = null;
         worldRows.Clear();
     }
 
@@ -898,14 +806,6 @@ internal unsafe sealed class CharaSelectWorldGroupOverlay
     private const float HEADER_TOP_PADDING = 4f;
     private const float CHECKBOX_HEIGHT = 24f;
     private const float ROOT_ITEM_SPACING = 12f;
-    private const uint PAGER_TITLE_COLOR_ID = 1;
-    private const uint PAGER_TITLE_EDGE_COLOR_ID = 37;
-    private const byte PAGER_TITLE_FONT_SIZE = 18;
-    private static readonly Vector2 PAGER_BUTTON_SIZE = new(18.0f, 16.0f);
-    private const byte PAGER_ARROW_COLOR_R = 0x5B;
-    private const byte PAGER_ARROW_COLOR_G = 0x87;
-    private const byte PAGER_ARROW_COLOR_B = 0x9D;
-    private const float PAGER_HEADER_LINE_GAP = PAGER_TITLE_FONT_SIZE - 6.0f;
     private const float DC_COLUMN_SPACING = 12f;
     private const float CN_COLUMN_WIDTH = 210f;
     private const float DEFAULT_SINGLE_COLUMN_WIDTH = 246f;
