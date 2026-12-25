@@ -46,4 +46,23 @@
     <Compile Remove="tests/**/*.cs" />
   </ItemGroup>
 
+  <!-- 上面三个 Reference 指向 DailyRoutines 的 Dev 目录，而那个目录里放着整套 Dalamud 运行时程序集，
+       引用闭包解析会顺着 Dalamud.dll 的依赖把它们一并按 CopyLocal 拷进输出（TerraFX 一个就 27 MB），
+       还会写进 deps.json。这些程序集宿主（Hooks\dev）本来就会加载，插件目录里再放一份反而可能顶掉宿主版本，
+       所以在拷贝前就把它们从待复制清单里摘掉，输出和 deps.json 都能保持干净。 -->
+  <PropertyGroup>
+    <HostProvidedAssemblyNames>;0Harmony;System.Reactive;SQLite-net;SQLitePCLRaw.core;SQLitePCLRaw.batteries_v2;SQLitePCLRaw.provider.e_sqlite3;Serilog.Sinks.Async;Serilog.Sinks.Console;Serilog.Sinks.File;Reloaded.Memory;Reloaded.Hooks.Definitions;goatcorp.Reloaded.Hooks;goatcorp.Reloaded.Memory.Buffers;Mono.Cecil;ModelContextProtocol.Core;Microsoft.Extensions.Logging.Abstractions;Microsoft.Extensions.DependencyInjection.Abstractions;Microsoft.Extensions.AI.Abstractions;TerraFX.Interop.Windows;BCnEncoder;Iced;HexaGen.Runtime;BitFaster.Caching;CheapLoc;Dalamud.Common;CommunityToolkit.HighPerformance;</HostProvidedAssemblyNames>
+  </PropertyGroup>
+
+  <Target Name="DropHostProvidedCopies" AfterTargets="ResolveAssemblyReferences">
+    <ItemGroup>
+      <!-- ReferenceCopyLocalPaths 决定往输出目录拷什么，ReferenceDependencyPaths 会被 GenerateDepsFile 写进 deps.json，
+           两处都要摘掉，输出与 deps.json 才都不含宿主程序集。 -->
+      <ReferenceCopyLocalPaths Remove="@(ReferenceCopyLocalPaths)"
+                              Condition="$(HostProvidedAssemblyNames.Contains(';%(Filename);'))" />
+      <ReferenceDependencyPaths Remove="@(ReferenceDependencyPaths)"
+                                Condition="$(HostProvidedAssemblyNames.Contains(';%(Filename);'))" />
+    </ItemGroup>
+  </Target>
+
 </Project>
