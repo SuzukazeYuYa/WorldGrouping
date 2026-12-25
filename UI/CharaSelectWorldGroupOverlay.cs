@@ -166,12 +166,12 @@ internal unsafe sealed class CharaSelectWorldGroupOverlay
                 ItemSpacing = ROOT_ITEM_SPACING,
             };
 
-            // 分页头部：大区下拉，点击展开切换大区。保留框架自带底框/标签/箭头，挂在普通 FlexLayout 上（与 QuickChatPanel 下拉同模式）。
-            // 注意：Lobby 下拉底框是 GoldFrame 切片，竖向边带偏大，压到 28px 高会坍塌成一条细线；Standard 底框竖向偏移为 0、可任意高度拉伸。
+            // 分页头部：大区下拉，点击展开切换大区。挂在普通 FlexLayout 上（与 QuickChatPanel 下拉同模式）。
+            // Style 用 Lobby（登录大厅蓝光弹窗）：触发器是原生浅色描边胶囊底框，展开弹层底色与选人面板同源。
             var initialDcId = orderedDataCenters[Math.Clamp(currentPage, 0, orderedDataCenters.Count - 1)].Key;
             pagerDropDown = new DropDownNode<uint>
             {
-                Style            = UIStyles.Standard,
+                Style            = UIStyles.Lobby,
                 Size             = new Vector2(DEFAULT_SINGLE_COLUMN_WIDTH, PAGER_DROPDOWN_HEIGHT),
                 MaxListOptions   = orderedDataCenters.Count,
                 Options          = orderedDataCenters.Select(kv => kv.Key).ToList(),
@@ -179,7 +179,9 @@ internal unsafe sealed class CharaSelectWorldGroupOverlay
                 GetLabelFunction = id => LuminaWrapper.GetDataCenterName(id),
                 OnOptionSelected = OnDataCenterSelected,
             };
-            rootLayout.AddNode(pagerDropDown);
+            rootLayout.AddNode(
+                pagerDropDown,
+                new LayoutItemOptions { Margin = LayoutEdges.FromTop(-PAGER_DROPDOWN_HEAD_LIFT) });
 
             // 箭头在框架构造器里固定在 y=17，按下拉高度垂直居中。
             pagerDropDown.CollapseArrowNode.Position =
@@ -239,7 +241,7 @@ internal unsafe sealed class CharaSelectWorldGroupOverlay
         // 用负边距把分页首行顶到与分组首行同一高度。
         var contentHolderTopMargin = pagingEnabled
             ? SECTION_HEADER_ROW_HEIGHT + SECTION_HEADER_LINE_OVERLAP + SECTION_HEADER_LINE_HEIGHT + WORLD_ROW_SPACING
-              - PAGER_DROPDOWN_HEIGHT - ROOT_ITEM_SPACING
+              - PAGER_DROPDOWN_HEIGHT - ROOT_ITEM_SPACING + PAGER_DROPDOWN_HEAD_LIFT
             : 0f;
         if (contentHolder != null)
         {
@@ -850,7 +852,9 @@ internal unsafe sealed class CharaSelectWorldGroupOverlay
     private const float DEFAULT_SINGLE_COLUMN_WIDTH = 246f;
     private const float WORLD_ROW_HEIGHT = 34f;
     private const float WORLD_ROW_SPACING = 4f;
-    private const float PAGER_DROPDOWN_HEIGHT = 28f;
+    private const float PAGER_DROPDOWN_HEIGHT = 48f;
+    // 分页下拉胶囊整体上移量（半个文字高度），下方世界列表首行由 contentHolder 边距补偿对齐。
+    private const float PAGER_DROPDOWN_HEAD_LIFT = 7f;
     // 分页下拉标签相对框内基线的纵向偏移（负值上移）。
     private const float LABEL_VERTICAL_OFFSET = -8f;
     // 分组节标题内部标题行高度（左侧标记节点 24px），用于把分页首行对齐到同一高度。
