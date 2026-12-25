@@ -173,7 +173,7 @@ internal unsafe sealed class CharaSelectWorldGroupOverlay
             pagerDropDown = new DropDownNode<uint>
             {
                 Style            = UIStyles.Standard,
-                Size             = new Vector2(DEFAULT_SINGLE_COLUMN_WIDTH, 28f),
+                Size             = new Vector2(DEFAULT_SINGLE_COLUMN_WIDTH, PAGER_DROPDOWN_HEIGHT),
                 MaxListOptions   = orderedDataCenters.Count,
                 Options          = orderedDataCenters.Select(kv => kv.Key).ToList(),
                 SelectedOption   = initialDcId,
@@ -182,9 +182,9 @@ internal unsafe sealed class CharaSelectWorldGroupOverlay
             };
             rootLayout.AddNode(pagerDropDown);
 
-            // 箭头在框架构造器里固定在 y=17，28px 行高下偏下，垂直居中。
+            // 箭头在框架构造器里固定在 y=17，按下拉高度垂直居中。
             pagerDropDown.CollapseArrowNode.Position =
-                new Vector2(pagerDropDown.CollapseArrowNode.Position.X, (28f - pagerDropDown.CollapseArrowNode.Size.Y) * 0.5f);
+                new Vector2(pagerDropDown.CollapseArrowNode.Position.X, (PAGER_DROPDOWN_HEIGHT - pagerDropDown.CollapseArrowNode.Size.Y) * 0.5f);
 
             // 下拉标签字体、颜色与描边对齐分组节标题：MiedingerMed 14、白色字 + 蓝色描边。
             // 注意：构造器已带 Ellipsis，不能再叠加 AutoAdjustNodeSize，两者会冲突导致标签按文字收缩成「...」。
@@ -201,9 +201,13 @@ internal unsafe sealed class CharaSelectWorldGroupOverlay
                 NineGrid = PAGER_DIVIDER_SPEC,
                 Size     = new Vector2(DEFAULT_SINGLE_COLUMN_WIDTH, PAGER_DIVIDER_HEIGHT),
             };
+            // 对齐分组基准：分组线顶 = 标题行高 + 内部重叠；分页线顶 = 下拉高 + 根间距 + 本边距。
+            // 用负边距补回「下拉比标题行高」与「根 ItemSpacing」两段额外间距，使两模式横线距顶部一致。
+            var pagerDividerTopMargin = SECTION_HEADER_ROW_HEIGHT + PAGER_DIVIDER_OVERLAP
+                                      - PAGER_DROPDOWN_HEIGHT - ROOT_ITEM_SPACING;
             rootLayout.AddNode(pagerDividerLine, new LayoutItemOptions
             {
-                Margin = LayoutEdges.FromTop(-6f),
+                Margin = LayoutEdges.FromTop(pagerDividerTopMargin),
             });
 
             contentHolder = new FlexLayoutNode
@@ -859,7 +863,12 @@ internal unsafe sealed class CharaSelectWorldGroupOverlay
     private const float DEFAULT_SINGLE_COLUMN_WIDTH = 246f;
     private const float WORLD_ROW_HEIGHT = 34f;
     private const float WORLD_ROW_SPACING = 4f;
+    private const float PAGER_DROPDOWN_HEIGHT = 28f;
+    // 分组节标题内部标题行高度（左侧标记节点 24px），用于把分页横线对齐到同一基准。
+    private const float SECTION_HEADER_ROW_HEIGHT = 24f;
     private const float PAGER_DIVIDER_HEIGHT = 16f;
+    // 分组横线相对标题行底部的内部重叠量（与 LobbySectionHeaderNode 一致）。
+    private const float PAGER_DIVIDER_OVERLAP = -6f;
     private static readonly NineGridSpec PAGER_DIVIDER_SPEC = NineGridSpec.Single
     (
         "ui/uld/CharaSelect.tex",
