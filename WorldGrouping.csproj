@@ -4,7 +4,7 @@
     <AssemblyName>WorldGrouping</AssemblyName>
     <RootNamespace>WorldGrouping</RootNamespace>
     <ImplicitUsings>enable</ImplicitUsings>
-    <Version>1.1.0.0</Version>
+    <Version>1.1.0.1</Version>
     <Author>MuAi</Author>
     <Description>在角色选择界面按四大区分组显示服务器并支持大区下拉切换；在跨界传送界面改写 World 表大区字段，恢复四大区分组；检测到 DailyRoutines 同类功能时自动收起选人覆盖层。</Description>
     <Punchline>恢复国服选人与跨界传送的四大区分组。</Punchline>

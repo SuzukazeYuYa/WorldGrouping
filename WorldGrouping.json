@@ -4,7 +4,7 @@
   "Punchline": "对国服[选择服务器]以及[跨界传送]使用旧四个大区进行服务器分组。",
   "Description": "在角色选择界面用四大区（陆行鸟 / 莫古力 / 猫小胖 / 豆豆柴）分组显示服务器，支持大区下拉切换，并可隐藏当前无人的世界；跨界传送界面也按原始四大区重新分组，缓解服务器过多、难以查找的问题。\n当检测到 DailyRoutines 加载了同类服务器选择功能时，可自动收起本插件的选人覆盖层以避免冲突；关闭或卸载插件时会自动还原被改写的字段，全程不修改任何游戏文件。",
   "InternalName": "WorldGrouping",
-  "AssemblyVersion": "1.1.0.0",
+  "AssemblyVersion": "1.1.0.1",
   "RepoUrl": "https://github.com/SuzukazeYuYa/WorldGrouping",
   "IconUrl": "https://raw.githubusercontent.com/SuzukazeYuYa/WorldGrouping/main/docs/icon.png",
   "ApplicableVersion": "any",
