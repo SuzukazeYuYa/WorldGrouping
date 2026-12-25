@@ -12,6 +12,9 @@ public sealed class Configuration : IPluginConfiguration
     /// <summary>是否在插件加载后立即启用大区分组补丁。</summary>
     public bool Enabled { get; set; } = true;
 
+    /// <summary>分组服务器列表中是否隐藏当前无人的世界。</summary>
+    public bool HideEmptyWorlds { get; set; } = true;
+
     [JsonIgnore]
     internal IDalamudPluginInterface PluginInterface { get; private set; } = null!;
 

@@ -1,7 +1,10 @@
+using AddonToolkit;
 using Dalamud.Game.Command;
 using Dalamud.Plugin;
 using Dalamud.Plugin.Services;
 using Lumina.Excel.Sheets;
+using OmenTools;
+using WorldGrouping.UI;
 
 namespace WorldGrouping;
 
@@ -15,6 +18,7 @@ public sealed class Plugin : IDalamudPlugin
     private readonly Configuration config;
     private readonly WorldGroupingController controller;
     private readonly MainWindow window;
+    private readonly CharaSelectWorldGroupOverlay? overlay;
     private long lastUpdateErrorLogAt;
 
     public Plugin(IDalamudPluginInterface pluginInterface)
@@ -27,6 +31,9 @@ public sealed class Plugin : IDalamudPlugin
 
         controller = new WorldGroupingController();
         window = new MainWindow(controller, config);
+
+        _ = InitOverlayFrameworkAsync();
+        overlay = new CharaSelectWorldGroupOverlay(config);
 
         Services.Framework.Update += OnFrameworkUpdate;
         Services.Commands.AddHandler(CommandName, new CommandInfo(OnCommand)
@@ -51,8 +58,52 @@ public sealed class Plugin : IDalamudPlugin
         pluginInterface.UiBuilder.OpenConfigUi -= window.Toggle;
         pluginInterface.UiBuilder.OpenMainUi -= window.Toggle;
 
+        overlay?.Dispose();
+        DisposeOverlayFramework();
+
         controller.Dispose();
         Services.Log.Information("已卸载");
+    }
+
+    private async Task InitOverlayFrameworkAsync()
+    {
+        try
+        {
+            await DService.InitAsync(pluginInterface);
+            await AddonToolkitLibrary.InitAsync();
+            overlay?.RefreshOverlay();
+        }
+        catch (Exception ex)
+        {
+            Services.Log.Error(ex, "分组覆盖层框架初始化失败，角色选择世界列表可能保持原生样式。");
+        }
+    }
+
+    private void DisposeOverlayFramework()
+    {
+        // 不同步阻塞等待异步释放：这些方法会回调度到框架线程，主线程自等待会死锁。
+        _ = DisposeOverlayFrameworkAsync();
+    }
+
+    private async Task DisposeOverlayFrameworkAsync()
+    {
+        try
+        {
+            await AddonToolkitLibrary.DisposeAsync().ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            Services.Log.Debug(ex, "AddonToolkit 释放异常。");
+        }
+
+        try
+        {
+            await DService.UninitAsync().ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            Services.Log.Debug(ex, "OmenTools 释放异常。");
+        }
     }
 
     private void OnFrameworkUpdate(IFramework framework)

@@ -9,3 +9,4 @@ dist/
 .vs/
 .idea/
 .dsh-tmp/
+.dsh-acl-recovery

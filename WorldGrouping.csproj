@@ -12,7 +12,24 @@
     <!-- 本机国服卫月（API 15）运行时目录 -->
     <DalamudLibPath>$(APPDATA)\XIVLauncherCN\addon\Hooks\dev\</DalamudLibPath>
     <AssemblySearchPaths>$(DalamudLibPath);$(AssemblySearchPaths)</AssemblySearchPaths>
+    <!-- 参考插件 DailyRoutines Dev 目录下的原生界面框架编译产物（仅本机开发期引用） -->
+    <DailyRoutinesDevLibPath>$(APPDATA)\XIVLauncherCN\pluginConfigs\DailyRoutines\Dev\</DailyRoutinesDevLibPath>
   </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="AddonToolkit">
+      <HintPath>$(DailyRoutinesDevLibPath)AddonToolkit.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+    <Reference Include="OmenTools">
+      <HintPath>$(DailyRoutinesDevLibPath)OmenTools.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+    <Reference Include="FFXIVClientStructs.Expansion">
+      <HintPath>$(DailyRoutinesDevLibPath)FFXIVClientStructs.Expansion.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+  </ItemGroup>
 
   <ItemGroup>
     <None Include="WorldGrouping.json" CopyToOutputDirectory="PreserveNewest" />

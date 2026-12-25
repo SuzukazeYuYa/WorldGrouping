@@ -25,4 +25,7 @@ internal sealed class Services
 
     [PluginService]
     internal static IDataManager Data { get; private set; } = null!;
+
+    [PluginService]
+    internal static IAddonLifecycle AddonLifecycle { get; private set; } = null!;
 }
